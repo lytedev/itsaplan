@@ -28,7 +28,7 @@ export default function InboxDetail({
   const projectRef = project?.project.ref;
   const teamRef = useTeam(notification.documentTeamId ?? 0)?.ref;
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <InboxDetailHeader
         refs={{ project: projectRef, team: teamRef }}
         notification={notification}
