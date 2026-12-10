@@ -1,5 +1,8 @@
 import { useTranslations } from 'next-intl';
 import type { IssueRef } from '@/lib/api/endpoints/issues';
+import type { Project } from '@/lib/api/endpoints/projects';
+import { useSidebar } from '@/components/ui/sidebar';
+import ProjectSwitcher from '@/components/layout/ProjectSwitcher';
 import type { ShellRoute } from '@/hooks/useShellRoute';
 import { useHomeNavSections } from '@/hooks/useHomeNavSections';
 import { useSettingsSectionText } from '@/hooks/useSectionLabels';
@@ -11,27 +14,34 @@ import NoteBoardProjectBreadcrumb from '@/components/layout/NoteBoardProjectBrea
 import IssueBreadcrumb from '@/components/layout/IssueBreadcrumb';
 
 // The header title: a breadcrumb on an issue, initiative, cycle or note board page,
-// otherwise the page's own label.
+// the section's label on a section page, otherwise the project's name, which on a phone
+// opens the project switcher.
 export default function ShellHeaderTitle({
   route,
   projectName,
   issueIdentifier,
   issueId,
   issueAncestors,
+  projects,
+  onSelectProject,
 }: {
   route: ShellRoute;
   projectName: string;
   issueIdentifier: string | null;
   issueId: number | null;
   issueAncestors: IssueRef[];
+  projects: Project[];
+  onSelectProject: (key: string) => void;
 }) {
   const t = useTranslations('nav');
   const sectionText = useSettingsSectionText();
   const sections = useProjectSections();
   const homeSections = useHomeNavSections().sections;
+  const { isMobile } = useSidebar();
 
-  // The label on the pages that have no breadcrumb. An /agents/:section route names its section.
-  function pageLabel(): string {
+  // The label on the pages that have no breadcrumb, or null where the page is the project
+  // itself. An /agents/:section route names its section.
+  function sectionLabel(): string | null {
     const { sub, section, aiTeamSection } = route;
     const known = (slug: string) => sections.some((s) => s.slug === slug);
     if (route.home) {
@@ -48,7 +58,7 @@ export default function ShellHeaderTitle({
       return sectionText(sub).label;
     }
     if (sub === 'agents') return t('aiAgents');
-    return projectName;
+    return null;
   }
 
   if (route.routeIssueSeq != null) {
@@ -83,5 +93,19 @@ export default function ShellHeaderTitle({
   if (route.routeCycleId != null) {
     return <CycleBreadcrumb projectKey={route.projectKey} cycleId={route.routeCycleId} />;
   }
-  return <>{pageLabel()}</>;
+  const label = sectionLabel();
+  if (label != null) return <>{label}</>;
+  if (isMobile) {
+    // On a phone the sidebar, and the switcher at its top, is hidden behind a button, so
+    // the title is the shorter way to the switcher.
+    return (
+      <ProjectSwitcher
+        projects={projects}
+        currentProjectKey={route.projectKey}
+        onSelectProject={onSelectProject}
+        placement={{ in: 'phone-header-title', projectTitle: projectName }}
+      />
+    );
+  }
+  return <>{projectName}</>;
 }

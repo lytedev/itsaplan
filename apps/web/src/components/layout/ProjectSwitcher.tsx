@@ -10,6 +10,7 @@ import { qk } from '@/services/queryKeys';
 import { Popover, PopoverTrigger } from '@/components/ui/popover';
 import { Sheet, SheetTrigger } from '@/components/ui/sheet';
 import { SidebarMenu, SidebarMenuItem, useSidebar } from '@/components/ui/sidebar';
+import ProjectSwitcherHeaderTitleTrigger from './ProjectSwitcherHeaderTitleTrigger';
 import ProjectSwitcherTrigger from './ProjectSwitcherTrigger';
 import ProjectSwitcherMenu from './ProjectSwitcherMenu';
 import { useProjectSwitcherPreferences } from './hooks/useProjectSwitcherPreferences';
@@ -22,14 +23,21 @@ const NewProjectModal = dynamic(() => import('./NewProjectModal'));
 // the hidden ones, or the projects of one team, by its id.
 export type ProjectSwitcherScope = 'recent' | 'hidden' | number;
 
+// Where the switcher's button sits: at the top of the sidebar, or as the project title in
+// a phone's header, which opens the same sheet without going through the sidebar.
+export type ProjectSwitcherPlacement =
+  { in: 'sidebar' } | { in: 'phone-header-title'; projectTitle: string };
+
 export default function ProjectSwitcher({
   projects,
   currentProjectKey,
   onSelectProject,
+  placement = { in: 'sidebar' },
 }: {
   projects: Project[];
   currentProjectKey: string | null;
   onSelectProject: (key: string) => void;
+  placement?: ProjectSwitcherPlacement;
 }) {
   const { isMobile } = useSidebar();
   const teamsQuery = useTeamsQuery();
@@ -108,6 +116,31 @@ export default function ProjectSwitcher({
     />
   );
 
+  const newProjectModal = newProjectTeamId != null && (
+    <NewProjectModal
+      teamId={newProjectTeamId}
+      onClose={() => setNewProjectTeamId(null)}
+      onCreated={(created) => {
+        setNewProjectTeamId(null);
+        onSelectProject(created.ref);
+      }}
+    />
+  );
+
+  if (placement.in === 'phone-header-title') {
+    return (
+      <>
+        <Sheet open={open} onOpenChange={onOpenChange}>
+          <SheetTrigger asChild>
+            <ProjectSwitcherHeaderTitleTrigger projectName={placement.projectTitle} />
+          </SheetTrigger>
+          {menu}
+        </Sheet>
+        {newProjectModal}
+      </>
+    );
+  }
+
   return (
     <SidebarMenu>
       <SidebarMenuItem>
@@ -124,16 +157,7 @@ export default function ProjectSwitcher({
             {menu}
           </Popover>
         )}
-        {newProjectTeamId != null && (
-          <NewProjectModal
-            teamId={newProjectTeamId}
-            onClose={() => setNewProjectTeamId(null)}
-            onCreated={(created) => {
-              setNewProjectTeamId(null);
-              onSelectProject(created.ref);
-            }}
-          />
-        )}
+        {newProjectModal}
       </SidebarMenuItem>
     </SidebarMenu>
   );

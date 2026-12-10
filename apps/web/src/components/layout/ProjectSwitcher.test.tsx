@@ -11,6 +11,8 @@ import { qk } from '@/services/queryKeys';
 import nav from '../../../messages/en/nav.json';
 import common from '../../../messages/en/common.json';
 import teams from '../../../messages/en/teams.json';
+import sections from '../../../messages/en/sections.json';
+import type { ShellRoute } from '@/hooks/useShellRoute';
 
 const replacedGlobals = [
   'window',
@@ -190,6 +192,63 @@ async function render(mobile = true, items = projects) {
   );
   if (mobile) await click('[data-slot="sidebar-trigger"]');
   await click(mobile ? MOBILE_SWITCHER_TRIGGER : DESKTOP_SWITCHER_TRIGGER);
+  await settle();
+}
+
+const HEADER_TITLE = '[data-testid="header-title"]';
+
+// The header title of the project's own page, with the sidebar closed, as the project
+// view's header renders it.
+async function renderHeaderTitle(mobile: boolean) {
+  listed = projects;
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: mobile ? 412 : 1280 });
+  const { SidebarProvider } = await import('@/components/ui/sidebar');
+  const { default: ShellHeaderTitle } = await import('./ShellHeaderTitle');
+  const { RelativeTimeProvider } = await import('@/context/relativeTimeContext');
+  const { SyncProvider } = await import('@/context/syncContext');
+  const projectRootRoute: ShellRoute = {
+    home: false,
+    projectKey: 'eng.P01',
+    sub: null,
+    boardId: null,
+    noteBoard: null,
+    activeViewId: null,
+    section: null,
+    aiTeamSection: null,
+    routeIssueSeq: null,
+    routeInitiativeId: null,
+    routeCycleId: null,
+    onBoard: true,
+  };
+  await act(async () =>
+    root.render(
+      <QueryClientProvider client={client}>
+        <NextIntlClientProvider
+          locale="en"
+          messages={{ nav, common, teams, sections }}
+          timeZone="UTC"
+        >
+          <RelativeTimeProvider>
+            <SyncProvider>
+              <SidebarProvider>
+                <div data-testid="header-title">
+                  <ShellHeaderTitle
+                    route={projectRootRoute}
+                    projectName="Project 1"
+                    issueIdentifier={null}
+                    issueId={null}
+                    issueAncestors={[]}
+                    projects={projects}
+                    onSelectProject={(key) => selections.push(key)}
+                  />
+                </div>
+              </SidebarProvider>
+            </SyncProvider>
+          </RelativeTimeProvider>
+        </NextIntlClientProvider>
+      </QueryClientProvider>,
+    ),
+  );
   await settle();
 }
 
@@ -455,6 +514,62 @@ describe('ProjectSwitcher', () => {
     );
     await settle(300);
     assert.equal(searches.at(-1)?.get('q'), 'Project 1');
+  });
+
+  it('opens on a phone from the project title in the header, without opening the sidebar', async () => {
+    await renderHeaderTitle(true);
+    const titleButton = element(`${HEADER_TITLE} button`);
+    assert.equal(
+      titleButton.textContent,
+      'Project 1',
+      `the header title button must show the project's name, but it showed "${titleButton.textContent}"`,
+    );
+    assert.ok(
+      titleButton.querySelector('svg.lucide-chevron-down'),
+      'the header title must carry a chevron, so it reads as something that opens',
+    );
+    assert.match(
+      titleButton.className,
+      /\bmin-h-11\b.*\bmin-w-11\b/,
+      `the header title must be a touch target of at least 44 px (min-h-11 and min-w-11), but its classes were "${titleButton.className}"`,
+    );
+    assert.equal(document.querySelector(MOBILE_SWITCHER), null);
+
+    await click(`${HEADER_TITLE} button`);
+    await settle();
+
+    const sheet = document.querySelector(MOBILE_SWITCHER);
+    assert.ok(sheet, 'tapping the header title on a phone must open the switcher sheet');
+    assert.match(
+      sheet.className,
+      /\bh-dvh\b/,
+      `the sheet opened from the header must be the same full-height sheet as the sidebar's, but its classes were "${sheet.className}"`,
+    );
+    assert.equal(sheet.querySelector('[data-slot="sheet-title"]')?.textContent, nav.projects);
+    assert.equal(
+      document.querySelector('[data-slot="sidebar"][data-mobile="true"]'),
+      null,
+      'the header title must open the switcher directly, not the sidebar first',
+    );
+
+    await click('[data-value="project-2"]');
+    assert.deepEqual(
+      selections,
+      ['eng.P02'],
+      'a project picked in the sheet opened from the header must be selected',
+    );
+    assert.equal(document.querySelector(MOBILE_SWITCHER), null);
+  });
+
+  it('keeps the project title in the desktop header as plain text', async () => {
+    await renderHeaderTitle(false);
+    const title = element(HEADER_TITLE);
+    assert.equal(
+      title.querySelector('button'),
+      null,
+      'on a desktop the switcher stays in the sidebar, so the header title must not be a button',
+    );
+    assert.equal(title.textContent, 'Project 1');
   });
 
   it('closes the picker before its sidebar and releases the scroll lock', async () => {

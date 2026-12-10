@@ -282,6 +282,8 @@ export default function Shell({
                   issueIdentifier={issueQuery.data?.identifier ?? null}
                   issueId={issueQuery.data?.id ?? null}
                   issueAncestors={issueQuery.data?.ancestors ?? []}
+                  projects={projects}
+                  onSelectProject={openProject}
                 />
               }
               hasProject={!!routedProject}
