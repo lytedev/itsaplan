@@ -118,7 +118,7 @@ export default function TeamMembersSection({ teamId }: { teamId: number }) {
         )}
 
         <Tabs value={kind} onValueChange={onKindChange}>
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <TabsList variant="line" className="w-auto border-b-0">
               <TabsTrigger value="all">{tMembers('tabs.all')}</TabsTrigger>
               <TabsTrigger value="human">{tMembers('tabs.people')}</TabsTrigger>
@@ -128,7 +128,7 @@ export default function TeamMembersSection({ teamId }: { teamId: number }) {
               value={search}
               onChange={onSearchChange}
               placeholder={searchPlaceholder}
-              className="w-60 shrink-0"
+              className="w-full sm:w-60 sm:shrink-0"
             />
           </div>
         </Tabs>

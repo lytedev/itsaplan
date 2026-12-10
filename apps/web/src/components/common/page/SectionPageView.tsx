@@ -4,7 +4,9 @@ import PageHeader from './PageHeader';
 
 // The content column a section page occupies. Shared with the skeleton that stands
 // in for a page, so a loading section is the width of the section that replaces it.
-export const SECTION_COLUMN_CLASS = 'min-w-[800px] max-w-[60%]';
+// The minimum holds from tablet width up: below it the column is the screen's width,
+// since a minimum wider than a phone made the whole page scroll sideways.
+export const SECTION_COLUMN_CLASS = 'md:min-w-[800px] md:max-w-[60%]';
 
 // The chrome for a section page rendered inside the app shell: the scroll
 // container, the content column, and a header (title and description).
