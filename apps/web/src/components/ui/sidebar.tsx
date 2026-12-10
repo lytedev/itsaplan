@@ -168,6 +168,9 @@ function Sidebar({
           data-slot="sidebar"
           data-mobile="true"
           className="w-(--sidebar-width) bg-sidebar p-0 text-sidebar-foreground [&>button]:hidden"
+          // The page's header runs on beside the sidebar's project switcher; a light scrim
+          // left its buttons reading as part of the sidebar.
+          overlayClassName="bg-black/80"
           style={
             {
               '--sidebar-width': SIDEBAR_WIDTH_MOBILE,
