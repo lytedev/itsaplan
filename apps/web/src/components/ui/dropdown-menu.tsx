@@ -5,6 +5,7 @@ import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu';
 import { CheckIcon, ChevronRightIcon } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
+import { FLOATING_SURFACE_SCREEN_EDGE_GAP_PX } from './floatingSurfaceScreenEdgeGap';
 
 function DropdownMenu({ ...props }: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) {
   return <DropdownMenuPrimitive.Root data-slot="dropdown-menu" {...props} />;
@@ -38,6 +39,7 @@ const MENU_ITEM =
 function DropdownMenuContent({
   className,
   sideOffset = 4,
+  collisionPadding = FLOATING_SURFACE_SCREEN_EDGE_GAP_PX,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Content>) {
   return (
@@ -45,6 +47,7 @@ function DropdownMenuContent({
       <DropdownMenuPrimitive.Content
         data-slot="dropdown-menu-content"
         sideOffset={sideOffset}
+        collisionPadding={collisionPadding}
         className={cn(
           MENU_SURFACE,
           'max-h-(--radix-dropdown-menu-content-available-height) overflow-x-hidden overflow-y-auto',
@@ -160,12 +163,14 @@ function DropdownMenuSubTrigger({
 
 function DropdownMenuSubContent({
   className,
+  collisionPadding = FLOATING_SURFACE_SCREEN_EDGE_GAP_PX,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.SubContent>) {
   return (
     <DropdownMenuPrimitive.Portal>
       <DropdownMenuPrimitive.SubContent
         data-slot="dropdown-menu-sub-content"
+        collisionPadding={collisionPadding}
         className={cn(
           MENU_SURFACE,
           'max-h-(--radix-dropdown-menu-content-available-height) overflow-x-hidden overflow-y-auto',
