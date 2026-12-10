@@ -28,7 +28,11 @@ export default function ProjectSwitcherSort({
         onKeyDown={(event) => event.stopPropagation()}
       >
         <ArrowUpDown className="size-3.5" />
-        <SelectValue />
+        {/* On a phone the order's name would leave the search field no room for its
+            placeholder; the trigger is still named by its label. */}
+        <span className="max-sm:hidden">
+          <SelectValue />
+        </span>
       </SelectTrigger>
       <SelectContent>
         <SelectItem value="key">{t('sortKey')}</SelectItem>

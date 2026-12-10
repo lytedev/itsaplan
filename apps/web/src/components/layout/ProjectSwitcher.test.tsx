@@ -152,6 +152,13 @@ async function key(target: HTMLElement, value: string) {
   });
 }
 
+// On a phone the switcher opens as a sheet over the whole screen, elsewhere as a popover
+// beside the sidebar.
+const MOBILE_SWITCHER_TRIGGER = '[data-slot="sheet-trigger"]';
+const MOBILE_SWITCHER = '[data-slot="sheet-content"]';
+const DESKTOP_SWITCHER_TRIGGER = '[data-slot="popover-trigger"]';
+const DESKTOP_SWITCHER = '[data-slot="popover-content"]';
+
 async function render(mobile = true, items = projects) {
   listed = items;
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: mobile ? 390 : 1280 });
@@ -182,7 +189,7 @@ async function render(mobile = true, items = projects) {
     ),
   );
   if (mobile) await click('[data-slot="sidebar-trigger"]');
-  await click('[data-slot="popover-trigger"]');
+  await click(mobile ? MOBILE_SWITCHER_TRIGGER : DESKTOP_SWITCHER_TRIGGER);
   await settle();
 }
 
@@ -312,12 +319,36 @@ describe('ProjectSwitcher', () => {
     assert.deepEqual(selections, []);
   });
 
+  it('opens on mobile as a titled sheet covering the screen, not as a popover beside the sidebar', async () => {
+    await render();
+    const sheet = document.querySelector(MOBILE_SWITCHER);
+    assert.ok(
+      sheet,
+      'on a phone the switcher must open as a sheet, so the sidebar does not show beneath it',
+    );
+    assert.equal(
+      document.querySelector(DESKTOP_SWITCHER),
+      null,
+      'on a phone the switcher must not also open the desktop popover',
+    );
+    assert.match(
+      sheet.className,
+      /\bh-dvh\b/,
+      `the sheet must be as tall as the screen, but its classes were "${sheet.className}"`,
+    );
+    assert.equal(
+      sheet.querySelector('[data-slot="sheet-title"]')?.textContent,
+      nav.projects,
+      'the sheet names itself with the same title the desktop popover uses as its label',
+    );
+  });
+
   it('opens on mobile without focusing the search field and still selects on a tap', async () => {
     await render();
-    assert.equal(document.activeElement, element('[data-slot="popover-content"]'));
+    assert.equal(document.activeElement, element(MOBILE_SWITCHER));
     await click('[data-value="project-2"]');
     assert.deepEqual(selections, ['eng.P02']);
-    assert.equal(document.querySelector('[data-slot="popover-content"]'), null);
+    assert.equal(document.querySelector(MOBILE_SWITCHER), null);
   });
 
   it('focuses search on desktop and allows keyboard selection', async () => {
@@ -428,11 +459,11 @@ describe('ProjectSwitcher', () => {
 
   it('closes the picker before its sidebar and releases the scroll lock', async () => {
     await render();
-    await key(element('[data-slot="popover-content"]'), 'Escape');
-    assert.equal(document.querySelector('[data-slot="popover-content"]'), null);
+    await key(element(MOBILE_SWITCHER), 'Escape');
+    assert.equal(document.querySelector(MOBILE_SWITCHER), null);
     // Radix hands focus back to the trigger in a timeout once the content unmounts.
     await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
-    assert.equal(document.activeElement, element('[data-slot="popover-trigger"]'));
+    assert.equal(document.activeElement, element(MOBILE_SWITCHER_TRIGGER));
     await key(element('[data-slot="sidebar"]'), 'Escape');
     assert.equal(document.querySelector('[data-mobile="true"]'), null);
     assert.equal(document.body.style.pointerEvents, '');

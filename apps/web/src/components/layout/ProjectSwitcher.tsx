@@ -8,6 +8,7 @@ import { useTeamsQuery } from '@/services/teams.service';
 import { useWorkspacesQuery } from '@/services/workspaces.service';
 import { qk } from '@/services/queryKeys';
 import { Popover, PopoverTrigger } from '@/components/ui/popover';
+import { Sheet, SheetTrigger } from '@/components/ui/sheet';
 import { SidebarMenu, SidebarMenuItem, useSidebar } from '@/components/ui/sidebar';
 import ProjectSwitcherTrigger from './ProjectSwitcherTrigger';
 import ProjectSwitcherMenu from './ProjectSwitcherMenu';
@@ -64,56 +65,65 @@ export default function ProjectSwitcher({
     : teams;
   const currentTeam = workspaceTeams.find((team) => team.id === current?.teamId);
 
+  function onOpenChange(value: boolean) {
+    setOpen(value);
+    if (!value) return;
+    setPickedWorkspaceId(null);
+    setScope('recent');
+    void queryClient.invalidateQueries({ queryKey: qk.projects });
+  }
+  const trigger = (
+    <ProjectSwitcherTrigger
+      current={current}
+      workspace={currentWorkspace}
+      projects={projects.filter((project) => project.workspaceSlug === currentWorkspace?.slug)}
+    />
+  );
+  const menu = (
+    <ProjectSwitcherMenu
+      workspaces={workspaces}
+      currentWorkspace={currentWorkspace}
+      projects={projects}
+      workspace={workspace}
+      teams={workspaceTeams}
+      currentTeam={currentTeam}
+      scope={scope}
+      onScopeChange={setScope}
+      onPickWorkspace={(workspaceId) => {
+        setPickedWorkspaceId(workspaceId);
+        setScope('recent');
+      }}
+      currentProjectKey={currentProjectKey}
+      recentIds={recent.ids}
+      preferences={preferences}
+      onSelectProject={(key) => {
+        setOpen(false);
+        onSelectProject(key);
+      }}
+      onCreateProject={(teamId) => {
+        setOpen(false);
+        setNewProjectTeamId(teamId);
+      }}
+      onClose={() => setOpen(false)}
+    />
+  );
+
   return (
     <SidebarMenu>
       <SidebarMenuItem>
-        <Popover
-          modal={isMobile}
-          open={open}
-          onOpenChange={(value) => {
-            setOpen(value);
-            if (!value) return;
-            setPickedWorkspaceId(null);
-            setScope('recent');
-            void queryClient.invalidateQueries({ queryKey: qk.projects });
-          }}
-        >
-          <PopoverTrigger asChild>
-            <ProjectSwitcherTrigger
-              current={current}
-              workspace={currentWorkspace}
-              projects={projects.filter(
-                (project) => project.workspaceSlug === currentWorkspace?.slug,
-              )}
-            />
-          </PopoverTrigger>
-          <ProjectSwitcherMenu
-            workspaces={workspaces}
-            currentWorkspace={currentWorkspace}
-            projects={projects}
-            workspace={workspace}
-            teams={workspaceTeams}
-            currentTeam={currentTeam}
-            scope={scope}
-            onScopeChange={setScope}
-            onPickWorkspace={(workspaceId) => {
-              setPickedWorkspaceId(workspaceId);
-              setScope('recent');
-            }}
-            currentProjectKey={currentProjectKey}
-            recentIds={recent.ids}
-            preferences={preferences}
-            onSelectProject={(key) => {
-              setOpen(false);
-              onSelectProject(key);
-            }}
-            onCreateProject={(teamId) => {
-              setOpen(false);
-              setNewProjectTeamId(teamId);
-            }}
-            onClose={() => setOpen(false)}
-          />
-        </Popover>
+        {isMobile ? (
+          // On a phone the switcher is a sheet over the whole screen: a popover beside the
+          // trigger left the sidebar showing beneath it and had no room for the workspaces.
+          <Sheet open={open} onOpenChange={onOpenChange}>
+            <SheetTrigger asChild>{trigger}</SheetTrigger>
+            {menu}
+          </Sheet>
+        ) : (
+          <Popover open={open} onOpenChange={onOpenChange}>
+            <PopoverTrigger asChild>{trigger}</PopoverTrigger>
+            {menu}
+          </Popover>
+        )}
         {newProjectTeamId != null && (
           <NewProjectModal
             teamId={newProjectTeamId}

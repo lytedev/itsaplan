@@ -53,9 +53,11 @@ export default function ProjectSwitcherNav({
   return (
     <nav
       aria-label={t('projectPicker.workspaces')}
-      className="flex max-h-52 shrink-0 flex-col border-b bg-sidebar/60 md:max-h-none md:w-60 md:border-e md:border-b-0"
+      // On a phone the workspaces, their teams and the actions below them scroll as one: a
+      // footer pinned inside a short nav left no room for the teams.
+      className="flex max-h-[45dvh] shrink-0 flex-col overflow-y-auto overscroll-contain border-b bg-sidebar/60 md:max-h-none md:w-60 md:overflow-visible md:border-e md:border-b-0"
     >
-      <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto p-2">
+      <div className="flex flex-col gap-0.5 p-2 md:min-h-0 md:flex-1 md:overflow-y-auto">
         {workspace ? (
           <>
             <p className="px-2 pt-1 pb-1.5 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
@@ -64,9 +66,10 @@ export default function ProjectSwitcherNav({
             {workspaces.map((entry) =>
               entry.id === workspace.id ? (
                 // The group bounds the sticky row, so it leaves with the last of its teams.
-                // -top-2 cancels the list's padding, so nothing shows above the row.
+                // -top-2 cancels the list's padding, so nothing shows above the row. On a
+                // phone the whole nav scrolls, and it has no padding of its own.
                 <div key={entry.id} className="flex flex-col gap-0.5">
-                  <div className="sticky -top-2 z-10 bg-popover">
+                  <div className="sticky top-0 z-10 bg-popover md:-top-2">
                     {/* The nav's own background, made opaque. */}
                     <div className="bg-sidebar/60">
                       <ProjectSwitcherNavWorkspace

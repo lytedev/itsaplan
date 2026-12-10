@@ -6,6 +6,7 @@ import type { WorkspaceSummary } from '@/lib/api/endpoints/workspaces';
 import { useSidebarSide } from '@/hooks/useSidebarSide';
 import ResizeGrip from '@/components/common/ResizeGrip';
 import { PopoverContent } from '@/components/ui/popover';
+import { SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { useSidebar } from '@/components/ui/sidebar';
 import type { ProjectSwitcherScope } from './ProjectSwitcher';
 import ProjectSwitcherList from './ProjectSwitcherList';
@@ -56,28 +57,8 @@ export default function ProjectSwitcherMenu({
   const inputRef = useRef<HTMLInputElement>(null);
   const side = sidebarSide === 'left' ? 'right' : 'left';
 
-  return (
-    <PopoverContent
-      ref={contentRef}
-      aria-label={t('projects')}
-      className="group/picker flex h-[min(600px,var(--radix-popover-content-available-height))] flex-col overflow-hidden rounded-lg p-0 md:flex-row"
-      style={{
-        width: preferences.width,
-        maxWidth: 'min(calc(100vw - 16px), var(--radix-popover-content-available-width))',
-      }}
-      align="start"
-      side={isMobile ? 'bottom' : side}
-      collisionPadding={8}
-      onPointerDownCapture={() => {
-        resizeStart.current =
-          contentRef.current?.getBoundingClientRect().width ?? preferences.width;
-      }}
-      onOpenAutoFocus={(event) => {
-        event.preventDefault();
-        if (isMobile) contentRef.current?.focus();
-        else inputRef.current?.focus();
-      }}
-    >
+  const navigationAndList = (
+    <>
       <ProjectSwitcherNav
         workspaces={workspaces}
         currentWorkspace={currentWorkspace}
@@ -102,17 +83,60 @@ export default function ProjectSwitcherMenu({
         onCreateProject={onCreateProject}
         inputRef={inputRef}
       />
-      {!isMobile && (
-        <ResizeGrip
-          label={t('projectPicker.resize')}
-          className="absolute inset-y-0 right-0 touch-none group-data-[side=left]/picker:right-auto group-data-[side=left]/picker:left-0"
-          onDrag={(delta) => {
-            const direction = contentRef.current?.dataset.side === 'left' ? -1 : 1;
-            preferences.setWidth(resizeStart.current + delta * direction);
-          }}
-          onReset={() => preferences.setWidth(PROJECT_PICKER_WIDTH.initial)}
-        />
-      )}
+    </>
+  );
+
+  if (isMobile) {
+    return (
+      <SheetContent
+        ref={contentRef}
+        side="bottom"
+        aria-describedby={undefined}
+        className="h-dvh gap-0 overflow-hidden bg-popover p-0 text-popover-foreground"
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          contentRef.current?.focus();
+        }}
+      >
+        <SheetHeader className="h-12 shrink-0 justify-center border-b px-4 py-0 pe-12">
+          <SheetTitle>{t('projects')}</SheetTitle>
+        </SheetHeader>
+        {navigationAndList}
+      </SheetContent>
+    );
+  }
+
+  return (
+    <PopoverContent
+      ref={contentRef}
+      aria-label={t('projects')}
+      className="group/picker flex h-[min(600px,var(--radix-popover-content-available-height))] flex-col overflow-hidden rounded-lg p-0 md:flex-row"
+      style={{
+        width: preferences.width,
+        maxWidth: 'min(calc(100vw - 16px), var(--radix-popover-content-available-width))',
+      }}
+      align="start"
+      side={side}
+      collisionPadding={8}
+      onPointerDownCapture={() => {
+        resizeStart.current =
+          contentRef.current?.getBoundingClientRect().width ?? preferences.width;
+      }}
+      onOpenAutoFocus={(event) => {
+        event.preventDefault();
+        inputRef.current?.focus();
+      }}
+    >
+      {navigationAndList}
+      <ResizeGrip
+        label={t('projectPicker.resize')}
+        className="absolute inset-y-0 right-0 touch-none group-data-[side=left]/picker:right-auto group-data-[side=left]/picker:left-0"
+        onDrag={(delta) => {
+          const direction = contentRef.current?.dataset.side === 'left' ? -1 : 1;
+          preferences.setWidth(resizeStart.current + delta * direction);
+        }}
+        onReset={() => preferences.setWidth(PROJECT_PICKER_WIDTH.initial)}
+      />
     </PopoverContent>
   );
 }
