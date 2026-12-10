@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { Notification, NotificationType } from '@/lib/api/endpoints/notifications';
+import StateIcon from '@/components/common/StateIcon';
 import { formatDurationShort } from '@/utils/dates';
 import { notificationEventText, notificationSubject } from '@/utils/inboxNotification';
 import { cn } from '@/lib/utils';
@@ -91,6 +92,7 @@ export default function InboxListItem({
   const tCommon = useTranslations('common');
   const te = useTranslations('inbox.event');
   const tDocuments = useTranslations('documents');
+  const tStateType = useTranslations('display.stateTypes');
   const [pickOpen, setPickOpen] = useState(false);
   const Icon = TYPE_ICON[n.type];
   const subject = notificationSubject(n, tDocuments('untitled'));
@@ -174,6 +176,17 @@ export default function InboxListItem({
                 {subject}
               </span>
               <span className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+                {n.issueStateType && (
+                  <span className="inline-flex shrink-0 items-center gap-1">
+                    <StateIcon
+                      stateType={n.issueStateType}
+                      color="currentColor"
+                      className="size-3"
+                    />
+                    <span>{tStateType(n.issueStateType)}</span>
+                    <span aria-hidden="true">·</span>
+                  </span>
+                )}
                 {snoozed && <Clock className="size-3 shrink-0" />}
                 {/* Truncating the flex row instead would drop the ellipsis. */}
                 <Tooltip>
