@@ -53,7 +53,9 @@ function CommandDialog({
         <DialogDescription>{description ?? t('commandPaletteHint')}</DialogDescription>
       </DialogHeader>
       <DialogContent
-        className={cn('overflow-hidden p-0', className)}
+        // A phone's keyboard covers the lower half of the screen once the search field has
+        // focus, so on a narrow screen the dialog sits at the top instead of the middle.
+        className={cn('overflow-hidden p-0 max-sm:top-4 max-sm:translate-y-0', className)}
         showCloseButton={showCloseButton}
       >
         <Command
