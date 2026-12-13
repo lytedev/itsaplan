@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useProjectsQuery } from '@/services/projects.service';
 import { useViewsQuery } from '@/services/views.service';
 import { useBoardsQuery, useUpdateBoard } from '@/services/boards.service';
@@ -32,16 +32,20 @@ const NO_FIELDS: never[] = [];
 // workspace's boards. A board of another workspace opens under that workspace. On an
 // initiative under Home (`initiativeId`) it is the projects holding its issues, merged;
 // on a cycle under Home (`cycleId`), the projects of its team or its own project.
+// `boardOnScreen` is whether the project's work items board is the page shown: only then
+// does the project's editor keep its filters in the address.
 export function useShellProject(
   projectKey: string | null,
   activeViewId: number | null,
   boardId: number | null,
   initiativeId: number | null,
   cycleId: number | null,
+  boardOnScreen: boolean,
 ) {
   const router = useRouter();
   const ws = useWorkspaceSlug();
   const workspaces = useWorkspacesQuery().data;
+  const searchParams = useSearchParams();
 
   const projectsQuery = useProjectsQuery();
   const projects = useMemo(() => projectsQuery.data ?? [], [projectsQuery.data]);
@@ -126,6 +130,9 @@ export function useShellProject(
     (id) => projectKey && router.push(viewPath(ws, projectKey, id)),
     isMember && can('views', 'read'),
     single.projects?.[0]?.customFields ?? null,
+    undefined,
+    undefined,
+    boardOnScreen ? searchParams.toString() : null,
   );
   // A board keeps no custom field, so the merged project's empty list is known at once.
   const boardEditor = useViewEditor(

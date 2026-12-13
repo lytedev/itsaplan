@@ -50,10 +50,26 @@ let originalGlobalDescriptors: Map<string, PropertyDescriptor | undefined>;
 let originalFetch: typeof fetch;
 let editor: ReturnType<typeof useViewEditor>;
 
-type Tab = { projectKey: string; activeViewId: number | null; fields?: { id: number }[] | null };
+type Tab = {
+  projectKey: string;
+  activeViewId: number | null;
+  fields?: { id: number }[] | null;
+  // The query string while the board is on screen; null or left out while it is not.
+  address?: string | null;
+};
 
-function EditorProbe({ projectKey, activeViewId, fields = null }: Tab) {
-  editor = useViewEditor(projectKey, views, activeViewId, () => {}, true, fields);
+function EditorProbe({ projectKey, activeViewId, fields = null, address = null }: Tab) {
+  editor = useViewEditor(
+    projectKey,
+    views,
+    activeViewId,
+    () => {},
+    true,
+    fields,
+    undefined,
+    undefined,
+    address,
+  );
   return null;
 }
 
@@ -317,5 +333,83 @@ describe('useViewEditor filters', () => {
       P: { all: { conditions: [inP] } },
       Q: { all: { conditions: [inQ] } },
     });
+  });
+});
+
+describe('useViewEditor address', () => {
+  // The address as it reads after the board wrote it, without the leading "?".
+  const writtenAddress = () => window.location.search.replace(/^\?/, '');
+  const addressOf = (filters: FilterSet, layout: string) =>
+    new URLSearchParams({ filters: JSON.stringify(filters), layout }).toString();
+
+  it('opens a tab with the filters and the layout of its address, and does not store them', () => {
+    localStorage.setItem(FILTERS_KEY, JSON.stringify({ P: { all: { conditions: [mine] } } }));
+    render({
+      projectKey: 'P',
+      activeViewId: null,
+      address: addressOf({ conditions: [urgent] }, 'table'),
+    });
+
+    assert.deepEqual(
+      editor.filters,
+      { conditions: [urgent] },
+      'the filters of the address must replace the ones the tab stored',
+    );
+    assert.equal(editor.view, 'table', 'the layout of the address must be the one on screen');
+    assert.deepEqual(
+      stored(),
+      { P: { all: { conditions: [mine] } } },
+      'opening a link must not change the filters the tab remembers',
+    );
+  });
+
+  it('opens a saved view in the layout of its address, from that layout defaults', () => {
+    render({ projectKey: 'P', activeViewId: 7, address: 'layout=calendar' });
+    assert.equal(editor.view, 'calendar');
+    assert.deepEqual(editor.filters, EMPTY_FILTER_SET);
+    // The view's own conditions still apply behind the address.
+    assert.deepEqual(
+      editor.effectiveFilters.conditions.map((c) => c.field),
+      ['type'],
+    );
+  });
+
+  it('writes the filters and the layout on screen into the address', () => {
+    render({ projectKey: 'P', activeViewId: null, address: '' });
+    assert.equal(writtenAddress(), 'layout=kanban');
+
+    act(() => editor.changeFilters({ conditions: [mine] }));
+    const address = writtenAddress();
+    render({ projectKey: 'P', activeViewId: null, address }, 'reopened');
+    assert.deepEqual(
+      editor.filters.conditions.map(strip),
+      [strip(mine)],
+      `reopening the written address ${address} must show the same filters`,
+    );
+
+    act(() => editor.changeFilters(EMPTY_FILTER_SET));
+    assert.equal(writtenAddress(), 'layout=kanban', 'cleared filters must leave the address');
+  });
+
+  it('writes nothing while a draft is edited or another page is on screen', () => {
+    render({ projectKey: 'P', activeViewId: null, address: '' });
+    act(() => editor.beginNewView());
+    act(() => editor.changeFilters({ conditions: [urgent] }));
+    assert.equal(writtenAddress(), 'layout=kanban', 'a draft must not reach the address');
+
+    render({ projectKey: 'P', activeViewId: 7, address: null });
+    act(() => editor.changeFilters({ conditions: [mine] }));
+    assert.equal(writtenAddress(), 'layout=kanban', 'only the board may write the address');
+  });
+
+  it('applies an address opened while the board is already on screen', () => {
+    render({ projectKey: 'P', activeViewId: null, address: '' });
+    render({
+      projectKey: 'P',
+      activeViewId: null,
+      address: addressOf({ conditions: [mine] }, 'table'),
+    });
+    assert.deepEqual(editor.filters, { conditions: [mine] });
+    assert.equal(editor.view, 'table');
   });
 });

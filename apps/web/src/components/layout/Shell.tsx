@@ -145,6 +145,7 @@ export default function Shell({
     route.boardId,
     route.home ? route.routeInitiativeId : null,
     route.home ? route.routeCycleId : null,
+    route.onBoard,
   );
   const routedProject = route.home ? null : project;
   useAppBadge();

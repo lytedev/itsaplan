@@ -26,6 +26,12 @@ import {
   type SavedViewDisplay,
   type ViewSettings,
 } from '@/utils/viewSettings';
+import {
+  boardAddressSearch,
+  isWorkItemsView,
+  readBoardAddress,
+  type BoardAddress,
+} from '@/utils/boardAddress';
 
 // Which layout (project/table/timeline/calendar) the All tab shows is a global
 // preference. The settings of each layout are stored per project in
@@ -37,9 +43,7 @@ function loadView(): WorkItemsView {
   // there is no localStorage there, so fall back to the default layout.
   if (typeof window === 'undefined') return 'kanban';
   const raw = localStorage.getItem(VIEW_KEY);
-  return raw === 'kanban' || raw === 'table' || raw === 'timeline' || raw === 'calendar'
-    ? raw
-    : 'kanban';
+  return isWorkItemsView(raw) ? raw : 'kanban';
 }
 
 // The ad-hoc filters of every tab, stored per project: the All tab's under `all`, a
@@ -143,6 +147,12 @@ function toDisplay(view: WorkItemsView, settings: ViewSettings): SavedViewDispla
 // The boards under Home are edited the same way: `projectKey` then only names where the
 // ad-hoc filters are stored, the tabs are the boards, `updateTab` saves one, and
 // `layoutDefaults` is what a layout it switches to starts with over that layout's defaults.
+//
+// `addressSearch` is the query string of the address while the board is on screen, and
+// null while another page of the project is. The board writes its ad-hoc filters and
+// layout there (see utils/boardAddress), and an address that carries them opens the tab
+// with them in place of its stored ones. They are not stored: a link someone sent
+// changes what the recipient's tabs remember only once the recipient changes a filter.
 export function useViewEditor(
   projectKey: string | null,
   views: EditableTab[],
@@ -152,6 +162,7 @@ export function useViewEditor(
   customFields: readonly { id: number }[] | null = null,
   updateTab?: (id: number, patch: ViewPatch) => Promise<unknown>,
   layoutDefaults?: Partial<ViewSettings>,
+  addressSearch: string | null = null,
 ) {
   const [view, setView] = useState<WorkItemsView>(loadView);
   const [settings, setSettings] = useState<ViewSettings>(() => defaultViewSettings(loadView()));
@@ -203,21 +214,23 @@ export function useViewEditor(
   // All tab restores the persisted global layout and its stored settings; a saved
   // view uses its own stored display. forEdit loads the view's own conditions into
   // the filter row ahead of the stored ones, for the edit bar to change them.
-  function loadSelection(id: number | null, forEdit = false) {
+  // An `address` replaces the stored filters and the layout for this load only.
+  function loadSelection(id: number | null, forEdit = false, address: BoardAddress | null = null) {
     if (id == null) {
-      setFilters(loadFilters(projectKey, null));
-      const allView = loadView();
+      setFilters(address ? address.filters : loadFilters(projectKey, null));
+      const allView = address?.layout ?? loadView();
       setView(allView);
       if (projectKey) setSettings(getViewSettings(projectKey, allView));
       return;
     }
     const v = views.find((x) => x.id === id);
     if (!v) return;
-    const stored = loadFilters(projectKey, id);
+    const stored = address ? address.filters : loadFilters(projectKey, id);
     setFilters(forEdit ? editRow(v.filters, stored) : stored);
-    setView(v.display.layout);
-    const { layout: _layout, ...s } = v.display;
-    setSettings(s);
+    const { layout: savedLayout, ...savedSettings } = v.display;
+    const layout = address?.layout ?? savedLayout;
+    setView(layout);
+    setSettings(layout === savedLayout ? savedSettings : defaultViewSettings(layout));
   }
 
   // Apply the selection's display whenever the routed view or the project changes,
@@ -227,20 +240,59 @@ export function useViewEditor(
   // across the navigation that changes the selection; keepLiveNext lets beginNewView and
   // beginDuplicate carry the drafted filters and display into the draft instead of
   // reloading the selection.
+  const selectionKey = `${projectKey}:${activeViewId}`;
   const loadedRef = useRef<string | null>(null);
   const openEditNext = useRef(false);
   const keepLiveNext = useRef(false);
+  // The selection whose state is loaded, as state rather than a ref: the address is
+  // written only from a render that already holds that state.
+  const [loadedSelectionKey, setLoadedSelectionKey] = useState<string | null>(null);
+  // The last query string the board read or wrote, so its own writes, which come back
+  // through addressSearch, are not read as a new address.
+  const addressSeen = useRef<string | null>(null);
   useEffect(() => {
     if (activeViewId != null && !views.some((v) => v.id === activeViewId)) return; // wait for views
-    const key = `${projectKey}:${activeViewId}`;
-    if (loadedRef.current === key) return;
-    loadedRef.current = key;
+    if (loadedRef.current === selectionKey) return;
+    loadedRef.current = selectionKey;
     if (keepLiveNext.current) keepLiveNext.current = false;
-    else loadSelection(activeViewId, openEditNext.current);
+    else if (openEditNext.current) loadSelection(activeViewId, true);
+    else {
+      if (addressSearch != null) addressSeen.current = addressSearch;
+      loadSelection(
+        activeViewId,
+        false,
+        addressSearch == null ? null : readBoardAddress(addressSearch),
+      );
+    }
+    setLoadedSelectionKey(selectionKey);
     setEditing(openEditNext.current);
     openEditNext.current = false;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectKey, activeViewId, views]);
+
+  // An address the board did not write, such as a link to this project's board opened
+  // from a comment while the project is open, applies to the loaded tab.
+  useEffect(() => {
+    if (addressSearch == null || addressSearch === addressSeen.current) return;
+    addressSeen.current = addressSearch;
+    if (editing || loadedSelectionKey !== selectionKey) return;
+    const address = readBoardAddress(addressSearch);
+    if (!address) return;
+    loadSelection(activeViewId, false, address);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [addressSearch]);
+
+  // The address follows the filters and the layout on screen. A draft is not a state
+  // to share, so nothing is written while a view is edited. replaceState, not a router
+  // navigation: a filter change adds no history entry and fetches nothing.
+  useEffect(() => {
+    if (addressSearch == null || editing || loadedSelectionKey !== selectionKey) return;
+    const search = boardAddressSearch(addressSearch, filters, view);
+    if (search === addressSearch) return;
+    addressSeen.current = search;
+    const { pathname, hash } = window.location;
+    window.history.replaceState(null, '', `${pathname}${search ? `?${search}` : ''}${hash}`);
+  }, [addressSearch, editing, loadedSelectionKey, selectionKey, filters, view]);
 
   // A stored condition on a custom field deleted since is dropped once the project's
   // fields are known, whichever of the two arrives first. The updater runs after a
