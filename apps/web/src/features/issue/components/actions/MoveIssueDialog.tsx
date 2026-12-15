@@ -42,6 +42,8 @@ export default function MoveIssueDialog({
   const targets = (projects ?? []).filter(
     (p) => p.teamId === project.project.teamId && p.id !== project.project.id && !p.archivedAt,
   );
+  const teamHasNoOtherProjectToMoveInto =
+    !fixedTarget && projects !== undefined && targets.length === 0;
   const [targetRef, setTargetRef] = useState(fixedTarget?.ref ?? null);
   const [column, setColumn] = useState(
     fixedTarget?.columnId != null ? String(fixedTarget.columnId) : MATCHING,
@@ -79,9 +81,13 @@ export default function MoveIssueDialog({
       )}
       <div className="space-y-1.5">
         <Label>{t('moveProject')}</Label>
-        {fixedTarget ? (
-          <p className="text-sm">{fixedTarget.name}</p>
-        ) : (
+        {fixedTarget && <p className="text-sm">{fixedTarget.name}</p>}
+        {/* Radix places an item-aligned list beside one of its options, so a list with
+            no option opens off screen and looks like a select that does nothing. */}
+        {teamHasNoOtherProjectToMoveInto && (
+          <p className="text-sm text-muted-foreground">{t('moveNoOtherProject')}</p>
+        )}
+        {!fixedTarget && !teamHasNoOtherProjectToMoveInto && (
           <Select
             value={targetRef ?? ''}
             onValueChange={(ref) => {

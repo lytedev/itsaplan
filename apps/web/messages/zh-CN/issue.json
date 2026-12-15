@@ -132,6 +132,7 @@
     "moveSubtasks": "{count, plural, other {它的 # 个子任务会一起移动。}}",
     "moveProject": "项目",
     "moveChooseProject": "选择项目",
+    "moveNoOtherProject": "此团队没有可移入的其他项目。请先创建一个项目。",
     "moveColumn": "状态",
     "moveColumnMatching": "匹配的状态",
     "moveCarriedOver": "目标项目中有同名的类型、标签和自定义字段时会保留。周期以及与本项目事项的关联会被移除。计划会保留。",

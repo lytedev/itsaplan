@@ -132,6 +132,7 @@
     "moveSubtasks": "{count, plural, one {Alt işi de onunla birlikte taşınır.} other {# alt işi de onunla birlikte taşınır.}}",
     "moveProject": "Proje",
     "moveChooseProject": "Bir proje seçin",
+    "moveNoOtherProject": "Bu ekibin taşımak için başka bir projesi yok. Önce bir proje oluşturun.",
     "moveColumn": "Durum",
     "moveColumnMatching": "Eşleşen durum",
     "moveCarriedOver": "Hedef projede aynı ada sahip bir karşılığı varsa tür, etiketler ve özel alanlar korunur. Döngü ve bu projedeki işlerle olan bağlantılar kaldırılır. Girişim korunur.",

@@ -132,6 +132,7 @@
     "moveSubtasks": "{count, plural, other {# subtugasnya ikut dipindahkan.}}",
     "moveProject": "Proyek",
     "moveChooseProject": "Pilih proyek",
+    "moveNoOtherProject": "Tim ini tidak punya proyek lain sebagai tujuan. Buat satu terlebih dahulu.",
     "moveColumn": "Status",
     "moveColumnMatching": "Status yang sesuai",
     "moveCarriedOver": "Tipe, label, dan bidang kustom dipertahankan jika proyek tujuan memiliki yang bernama sama. Siklus dan tautan ke isu di proyek ini dihapus. Inisiatif tetap ada.",

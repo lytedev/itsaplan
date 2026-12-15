@@ -132,6 +132,7 @@
     "moveSubtasks": "{count, plural, other {它的 # 個子任務會一起移動。}}",
     "moveProject": "專案",
     "moveChooseProject": "選擇專案",
+    "moveNoOtherProject": "此團隊沒有可移入的其他專案。請先建立一個專案。",
     "moveColumn": "狀態",
     "moveColumnMatching": "匹配的狀態",
     "moveCarriedOver": "目標專案中有同名的類型、標籤和自訂欄位時會保留。週期以及與本專案工作項目的關聯會被移除。計畫會保留。",

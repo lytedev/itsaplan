@@ -132,6 +132,7 @@
     "moveSubtasks": "{count, plural, one {Su subtarea se mueve con ella.} other {Sus # subtareas se mueven con ella.}}",
     "moveProject": "Proyecto",
     "moveChooseProject": "Elige un proyecto",
+    "moveNoOtherProject": "Este equipo no tiene ningún otro proyecto de destino. Crea uno primero.",
     "moveColumn": "Estado",
     "moveColumnMatching": "Estado equivalente",
     "moveCarriedOver": "El tipo, las etiquetas y los campos personalizados se conservan si el proyecto de destino tiene uno con el mismo nombre. Se quitan el ciclo y los enlaces a incidencias de este proyecto. La iniciativa se mantiene.",
